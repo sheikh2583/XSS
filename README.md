@@ -1,87 +1,41 @@
-# XSS Demo: Vulnerable vs Secure
+# XSS lab: vulnerable and secure, side by side
 
->This project demonstrates **Cross-Site Scripting (XSS)** vulnerabilities and their secure mitigations using two Express.js servers:
+Two Express.js servers with the same features. One is open to the three main kinds of cross-site scripting, and the other blocks each of them. Run both, send the same payload to each, and compare.
 
-- **vulnerable_app.js** — intentionally insecure, for educational purposes
-- **secure_app.js** — implements best practices to prevent XSS
+![Home page of the secure server](docs/secure-app.png)
 
----
+## Quick start
 
-## 🚀 Quick Start
-
-### 1. Install dependencies
-
-```bash
+```sh
 npm install
+npm run vulnerable     # http://localhost:3000
+npm run secure         # http://localhost:3001, in a second terminal
 ```
 
-### 2. Run the vulnerable server
+## The three attacks
 
-```bash
-npm run vulnerable
-```
-- Visit: [http://localhost:3000](http://localhost:3000)
+| Type | Try this | Vulnerable server | Secure server |
+|---|---|---|---|
+| Reflected | `/search?q=<script>alert('XSS')</script>` | Script runs | Shown as text |
+| Stored | Post `<img src=x onerror=alert('XSS')>` on `/posts` | Runs for every visitor | Shown as text |
+| DOM-based | `/?status=<img src=x onerror=alert('XSS')>` | Runs through `innerHTML` | Shown as text through `textContent` |
 
-### 3. Run the secure server
+## How the secure server defends itself
 
-```bash
-npm run secure
-```
-- Visit: [http://localhost:3000](http://localhost:3000)
+- **Output encoding.** `escapeHTML()` converts special characters whenever user input is written into a page. Posts are stored raw and encoded on output.
+- **Content Security Policy.** The policy header stops injected inline scripts. The `/csp-demo` page lets you test it.
+- **Safe DOM updates.** Client code lives in `public/script.js` and writes user input with `textContent`.
 
----
+## Layout
 
-## 🧪 XSS Demo Guide
-
-### 1. Reflected XSS
-- **Vulnerable:**
-  - Go to `/search?q=<script>alert('XSS')</script>`
-  - The alert will pop up (user input is reflected unsanitized)
-- **Secure:**
-  - Same payload is rendered as plain text, no alert
-
-### 2. Stored XSS
-- **Vulnerable:**
-  - Go to `/posts`, submit `<img src=x onerror=alert('XSS')>` as a post
-  - The alert will trigger for all viewers
-- **Secure:**
-  - The payload is displayed as harmless text
-
-### 3. DOM-based XSS
-- **Vulnerable:**
-  - Go to `/?status=<img src=x onerror=alert('XSS')>`
-  - The alert will trigger (input is inserted with `.innerHTML`)
-- **Secure:**
-  - The payload is shown as text (uses `.textContent`)
-
----
-
-## 📂 Project Structure
-
-```
-├── vulnerable_app.js   # Insecure demo server
-├── secure_app.js       # Secure demo server
-├── public/
-│   └── script.js       # Secure external JS for DOM XSS demo
-├── package.json
-└── README.md
+```text
+vulnerable_app.js     insecure server (port 3000)
+secure_app.js         hardened server (port 3001)
+public/script.js      client code for the secure DOM demo
 ```
 
----
+Built for teaching. Keep the vulnerable server on your own machine.
 
-## 🛡️ How XSS Works in This Project
+## Licence
 
-### Vulnerable Server
-- **No output encoding**: User input is directly inserted into HTML
-- **No CSP**: Allows inline scripts and event handlers
-- **DOM XSS**: Uses `.innerHTML` with user input
-
-### Secure Server
-- **Output encoding**: All user input is encoded before rendering
-- **Content Security Policy (CSP)**: Blocks inline scripts and external scripts
-- **DOM XSS protection**: Uses `.textContent` and external JS only
-
----
-
-## ⚠️ Disclaimer
-This project is for educational purposes only. Do **not** deploy the vulnerable server in production.
+[MIT](LICENSE)
